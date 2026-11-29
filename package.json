@@ -1,6 +1,6 @@
 {
   "name": "react-viewer-doc",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "React document viewer for PDF, TIFF and images with pan, zoom, rotate and i18n.",
   "main": "dist/cjs/index.js",
   "module": "dist/esm/index.js",
