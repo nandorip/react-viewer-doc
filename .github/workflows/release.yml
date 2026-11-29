@@ -40,13 +40,8 @@ jobs:
             exit 1
           fi
 
-      - name: Run verification
-        run: |
-          npm test -- --runInBand
-          npm run build:lib
-          npm run check:package
-
       - name: Publish to npm
+        # Runs prepublishOnly (npm test) and prepack (build:lib + check:package) automatically.
         env:
           NPM_DIST_TAG: ${{ github.event.inputs.tag || 'latest' }}
-        run: npm publish --access public --tag "$NPM_DIST_TAG"
+        run: npm publish --access public --provenance --tag "$NPM_DIST_TAG"
