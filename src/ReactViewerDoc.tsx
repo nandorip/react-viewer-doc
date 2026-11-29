@@ -26,11 +26,11 @@ export const ReactViewerDoc = ({
     [locale, labels],
   );
 
-  const errorResetKey = [
+  const errorResetKey = useMemo(() => [
     document?.id, document?.fileName, document?.fileUri, document?.fileData,
     documentIndex,
     ...(documents?.flatMap((item) => [item.id, item.fileName, item.fileUri, item.fileData]) ?? []),
-  ];
+  ], [document?.id, document?.fileName, document?.fileUri, document?.fileData, documentIndex, documents]);
 
   return (
     <ErrorBoundary labels={resolvedLabels} resetKey={errorResetKey}>

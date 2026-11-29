@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   FileTypes,
   resolveOpenableUrl,
@@ -27,6 +27,18 @@ export function useDocumentActions({
   displayImageUrlRef,
   onErrorRef,
 }: UseDocumentActionsProps) {
+
+  const cleanupIntervalsRef = useRef<Set<() => void>>(new Set());
+
+  useEffect(() => () => {
+    cleanupIntervalsRef.current.forEach(cleanup => cleanup());
+    cleanupIntervalsRef.current.clear();
+  }, []);
+
+  const trackBlobUrlForWindow = useCallback((url: string, childWindow: Window | null) => {
+    const cleanup = revokeBlobUrlWhenClosed(url, childWindow);
+    cleanupIntervalsRef.current.add(cleanup);
+  }, []);
 
   const reportPdfOpenError = useCallback(() => {
     onErrorRef.current?.('Unable to open PDF document');
@@ -79,7 +91,7 @@ export function useDocumentActions({
           return;
         }
         const url = URL.createObjectURL(blob);
-        revokeBlobUrlWhenClosed(url, openedWindow);
+        trackBlobUrlForWindow(url, openedWindow);
         openedWindow.location.href = url;
       });
       return;
@@ -92,7 +104,7 @@ export function useDocumentActions({
     if (openedWindow) {
       openedWindow.opener = null;
       writeImagePrintDocument(openedWindow, fileUrl.url);
-      if (fileUrl.shouldRevoke) revokeBlobUrlWhenClosed(fileUrl.url, openedWindow);
+      if (fileUrl.shouldRevoke) trackBlobUrlForWindow(fileUrl.url, openedWindow);
       return;
     }
 
@@ -113,7 +125,7 @@ export function useDocumentActions({
           return;
         }
         const url = URL.createObjectURL(blob);
-        revokeBlobUrlWhenClosed(url, printWindow);
+        trackBlobUrlForWindow(url, printWindow);
         printWindow.onload = () => {
           try { printWindow.print(); } catch { /* Native PDF viewer still offers print. */ }
         };
@@ -126,7 +138,7 @@ export function useDocumentActions({
     const printWindow = window.open('', '_blank');
     if (printWindow) {
       printWindow.opener = null;
-      if (fileUrl.shouldRevoke) revokeBlobUrlWhenClosed(fileUrl.url, printWindow);
+      if (fileUrl.shouldRevoke) trackBlobUrlForWindow(fileUrl.url, printWindow);
       const printableImage = writeImagePrintDocument(printWindow, fileUrl.url);
       const printImage = () => {
         printWindow.focus();

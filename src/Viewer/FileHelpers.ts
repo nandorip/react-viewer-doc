@@ -246,37 +246,57 @@ const hasPdfSignature = (bytes: Uint8Array): boolean => {
   return false;
 };
 
+export const fetchWithSizeLimit = async (source: string, signal?: AbortSignal): Promise<Blob | null> => {
+  try {
+    if (signal?.aborted) return null;
+    const url = resolveOpenableUrl(source);
+    if (!url || !isSafeDocumentUri(url)) return null;
+
+    const response = await fetch(url, { signal });
+    if (!response.ok) return null;
+
+    const lengthHeader = response.headers?.get('content-length');
+    const length = lengthHeader !== null && lengthHeader !== undefined ? Number(lengthHeader) : NaN;
+    if (Number.isFinite(length) && length > MAX_DOCUMENT_BYTES) {
+      await response.body?.cancel();
+      return null;
+    }
+
+    if (!response.body) {
+      const buffer = await response.arrayBuffer();
+      return buffer.byteLength <= MAX_DOCUMENT_BYTES ? new Blob([buffer]) : null;
+    }
+
+    const reader = response.body.getReader();
+    const chunks: ArrayBuffer[] = [];
+    let size = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_DOCUMENT_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      const copy = new Uint8Array(value.byteLength);
+      copy.set(value);
+      chunks.push(copy.buffer);
+    }
+    return new Blob(chunks);
+  } catch {
+    return null;
+  }
+};
+
 export const createSafePdfBlob = async (source: Blob | string): Promise<Blob | null> => {
   try {
     let blob: Blob;
     if (source instanceof Blob) {
       blob = source;
     } else {
-      const url = resolveOpenableUrl(source);
-      if (!url || !isSafeDocumentUri(url)) return null;
-      const response = await fetch(url);
-      if (!response.ok || !response.body) return null;
-      const length = Number(response.headers.get('content-length'));
-      if (length > MAX_DOCUMENT_BYTES) {
-        await response.body.cancel();
-        return null;
-      }
-      const reader = response.body.getReader();
-      const chunks: ArrayBuffer[] = [];
-      let size = 0;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        size += value.byteLength;
-        if (size > MAX_DOCUMENT_BYTES) {
-          await reader.cancel();
-          return null;
-        }
-        const copy = new Uint8Array(value.byteLength);
-        copy.set(value);
-        chunks.push(copy.buffer);
-      }
-      blob = new Blob(chunks);
+      const fetched = await fetchWithSizeLimit(source);
+      if (!fetched) return null;
+      blob = fetched;
     }
     if (blob.size > MAX_DOCUMENT_BYTES) return null;
     const header = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());

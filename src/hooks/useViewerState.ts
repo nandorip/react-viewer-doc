@@ -1,11 +1,17 @@
 import { useState, useCallback, useRef } from 'react';
 import { ViewerCoreState } from '../types';
 
-const ZOOM_SENSITIVITY = 0.1;
-const MAX_ZOOM = 5;
-const MIN_ZOOM = 0.5;
+export const ZOOM_SENSITIVITY = 0.1;
+export const MAX_ZOOM = 5;
+export const MIN_ZOOM = 0.5;
 
-const limits = (num: number) => Math.min(Math.max(num, MIN_ZOOM), MAX_ZOOM);
+export const clampZoom = (num: number): number => {
+  const clamped = Math.min(Math.max(num, MIN_ZOOM), MAX_ZOOM);
+  return Math.round(clamped * 100) / 100;
+};
+
+export const stepZoom = (current: number, direction: 1 | -1): number =>
+  clampZoom(current + direction * ZOOM_SENSITIVITY);
 
 export function createInitialState(): ViewerCoreState {
   return {
@@ -44,10 +50,10 @@ export function useViewerState() {
   pageNumberRef.current = state.pageNumber;
 
   const zoomIn = useCallback(() => {
-    setState(prev => ({ ...prev, zoom: limits(prev.zoom + ZOOM_SENSITIVITY) }));
+    setState(prev => ({ ...prev, zoom: stepZoom(prev.zoom, 1) }));
   }, []);
   const zoomOut = useCallback(() => {
-    setState(prev => ({ ...prev, zoom: limits(prev.zoom - ZOOM_SENSITIVITY) }));
+    setState(prev => ({ ...prev, zoom: stepZoom(prev.zoom, -1) }));
   }, []);
   const rotate = useCallback(() => {
     setState(prev => ({ ...prev, rotation: (prev.rotation + 90) % 360 }));

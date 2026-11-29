@@ -12,6 +12,7 @@ const isPrimaryButton = (button: number) => button === 0;
 
 export const PanViewer = ({ zoom, dx, dy, onPan, children }: PanViewerProps) => {
   const [isDragging, setIsDragging] = useState(false);
+  const usingPointerRef = useRef(false);
   const dragRef = useRef<{
     startX: number;
     startY: number;
@@ -45,6 +46,7 @@ export const PanViewer = ({ zoom, dx, dy, onPan, children }: PanViewerProps) => 
 
   const onPointerDown = useCallback((event: PointerEvent<HTMLDivElement>) => {
     if (!isPrimaryButton(event.button)) return;
+    usingPointerRef.current = true;
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
@@ -57,14 +59,25 @@ export const PanViewer = ({ zoom, dx, dy, onPan, children }: PanViewerProps) => 
     moveDrag(event.clientX, event.clientY);
   }, [moveDrag]);
 
+  const onPointerEnd = useCallback(() => {
+    usingPointerRef.current = false;
+    endDrag();
+  }, [endDrag]);
+
   const onMouseDown = useCallback((event: MouseEvent<HTMLDivElement>) => {
-    if (!isPrimaryButton(event.button)) return;
+    if (usingPointerRef.current || !isPrimaryButton(event.button)) return;
     startDrag(event.clientX, event.clientY);
   }, [startDrag]);
 
   const onMouseMove = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    if (usingPointerRef.current) return;
     moveDrag(event.clientX, event.clientY);
   }, [moveDrag]);
+
+  const onMouseEnd = useCallback(() => {
+    if (usingPointerRef.current) return;
+    endDrag();
+  }, [endDrag]);
 
   return (
     <div
@@ -74,12 +87,12 @@ export const PanViewer = ({ zoom, dx, dy, onPan, children }: PanViewerProps) => 
       data-pandy={dy}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
+      onPointerUp={onPointerEnd}
+      onPointerCancel={onPointerEnd}
       onMouseDown={onMouseDown}
       onMouseMove={onMouseMove}
-      onMouseUp={endDrag}
-      onMouseLeave={endDrag}
+      onMouseUp={onMouseEnd}
+      onMouseLeave={onMouseEnd}
       style={{
         userSelect: 'none',
         cursor: isDragging ? 'grabbing' : 'grab',

@@ -98,7 +98,13 @@ export const Viewer = ({
   );
 
   return (
-    <ViewerRoot ref={actions.attachViewerRootRef} tabIndex={0} data-testid="viewer-root">
+    <ViewerRoot
+      ref={actions.attachViewerRootRef}
+      tabIndex={0}
+      role="region"
+      aria-label={labels?.currentDocument || activeDocument?.fileName || labels?.defaultDocumentName || 'Document viewer'}
+      data-testid="viewer-root"
+    >
       {showToolbar && (renderToolbar ? (
         renderToolbar(toolbarActions)
       ) : (

@@ -88,6 +88,13 @@ describe('useViewerCore', () => {
 
     act(() => result.current.actions.zoomOut());
     expect(result.current.state.zoom).toBe(1);
+
+    act(() => {
+      result.current.actions.zoomIn();
+      result.current.actions.zoomIn();
+      result.current.actions.zoomIn();
+    });
+    expect(result.current.state.zoom).toBe(1.3);
   });
 
   it('updates pdf page width when zooming a PDF', () => {

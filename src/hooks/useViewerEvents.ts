@@ -1,11 +1,6 @@
 import { useCallback, useRef, useEffect } from 'react';
 import { ViewerCoreState } from '../types';
-
-const ZOOM_SENSITIVITY = 0.1;
-const MAX_ZOOM = 5;
-const MIN_ZOOM = 0.5;
-
-const limits = (num: number) => Math.min(Math.max(num, MIN_ZOOM), MAX_ZOOM);
+import { stepZoom } from './useViewerState';
 
 const isEditableTarget = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) return false;
@@ -40,17 +35,15 @@ export function useViewerEvents({
   const attachContainerRef = useCallback((element: HTMLDivElement | null) => {
     removeWheelListenerRef.current?.();
     removeWheelListenerRef.current = null;
-    (containerRef as any).current = element;
+    (containerRef as React.MutableRefObject<HTMLDivElement | null>).current = element;
 
     if (!element) return;
 
     const handleWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      const nextZoom = e.deltaY < 0
-        ? zoomRef.current + ZOOM_SENSITIVITY
-        : zoomRef.current - ZOOM_SENSITIVITY;
-      setState(prev => ({ ...prev, zoom: limits(nextZoom) }));
+      const nextZoom = stepZoom(zoomRef.current, e.deltaY < 0 ? 1 : -1);
+      setState(prev => ({ ...prev, zoom: nextZoom }));
     };
 
     element.addEventListener('wheel', handleWheel, { passive: false });
@@ -75,10 +68,10 @@ export function useViewerEvents({
       if (e.ctrlKey) {
         if (e.key === '+' || e.key === '=') {
           e.preventDefault();
-          setState(prev => ({ ...prev, zoom: limits(prev.zoom + ZOOM_SENSITIVITY) }));
+          setState(prev => ({ ...prev, zoom: stepZoom(prev.zoom, 1) }));
         } else if (e.key === '-') {
           e.preventDefault();
-          setState(prev => ({ ...prev, zoom: limits(prev.zoom - ZOOM_SENSITIVITY) }));
+          setState(prev => ({ ...prev, zoom: stepZoom(prev.zoom, -1) }));
         }
       }
 

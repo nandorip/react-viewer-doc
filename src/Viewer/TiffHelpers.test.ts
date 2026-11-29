@@ -97,3 +97,15 @@ test('cancels an oversized TIFF download', async () => {
     expect(cancel).toHaveBeenCalled();
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('rejects unsafe TIFF URIs without fetching', async () => {
+  (TiffHelpers.readSourceAsArrayBuffer as jest.Mock).mockRestore();
+  const originalFetch = globalThis.fetch;
+  const fetchMock = jest.fn();
+  globalThis.fetch = fetchMock;
+  try {
+    expect(await TiffHelpers.readSourceAsArrayBuffer('javascript:alert(1)')).toBeNull();
+    expect(await TiffHelpers.readSourceAsArrayBuffer('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally { globalThis.fetch = originalFetch; }
+});

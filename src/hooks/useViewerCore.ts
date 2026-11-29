@@ -232,8 +232,8 @@ export function useViewerCore(input: ViewerCoreInput): ViewerCoreResult {
     thumbnailWidth,
     labels,
     theme,
-    documentFileName: documentRef.current?.fileName,
-  }), [state, totalPages, supportsPagination, containerWidth, displayImageUrl, isTiff, tiffLoading, pdfPageWidth, thumbnailWidth, labels, theme]);
+    documentFileName: document?.fileName,
+  }), [state, totalPages, supportsPagination, containerWidth, displayImageUrl, isTiff, tiffLoading, pdfPageWidth, thumbnailWidth, labels, theme, document?.fileName]);
 
   const actions: ViewerCoreActions = useMemo(() => ({
     setPageNumber,

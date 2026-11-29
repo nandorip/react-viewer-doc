@@ -1,5 +1,5 @@
 import UTIF from 'utif2';
-import { MAX_DOCUMENT_BYTES } from './FileHelpers';
+import { fetchWithSizeLimit, MAX_DOCUMENT_BYTES } from './FileHelpers';
 
 const MAX_TIFF_PIXELS = 25_000_000;
 const MAX_TIFF_PAGES = 1000;
@@ -38,33 +38,8 @@ export const readSourceAsArrayBuffer = async (source: Blob | string, signal?: Ab
       return source.arrayBuffer();
     }
 
-    const response = await fetch(source, { signal });
-    if (!response.ok) return null;
-    const length = Number(response.headers?.get('content-length'));
-    if (length > MAX_DOCUMENT_BYTES) {
-      await response.body?.cancel();
-      return null;
-    }
-    if (!response.body) {
-      const buffer = await response.arrayBuffer();
-      return buffer.byteLength <= MAX_DOCUMENT_BYTES ? buffer : null;
-    }
-    const reader = response.body.getReader();
-    const chunks: ArrayBuffer[] = [];
-    let size = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > MAX_DOCUMENT_BYTES) {
-        await reader.cancel();
-        return null;
-      }
-      const copy = new Uint8Array(value.byteLength);
-      copy.set(value);
-      chunks.push(copy.buffer);
-    }
-    return new Blob(chunks).arrayBuffer();
+    const blob = await fetchWithSizeLimit(source, signal);
+    return blob ? blob.arrayBuffer() : null;
   } catch {
     return null;
   }
