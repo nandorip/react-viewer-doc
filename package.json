@@ -44,7 +44,6 @@
     "react-component",
     "document-viewer",
     "pdf-viewer",
-    "image-viewer",
     "react-pdf",
     "file-viewer",
     "viewer",
@@ -100,6 +99,6 @@
   },
   "overrides": {
     "handlebars": "^4.7.10",
-    "js-yaml": "^4.1.1"
+    "js-yaml": "4.3.2"
   }
 }
