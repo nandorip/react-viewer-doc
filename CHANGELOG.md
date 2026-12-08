@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-11-29
+
+### Fixed
+
+- Hardened document fetching with a shared `fetchWithSizeLimit` helper: it validates the document URI, respects abort signals, checks `Content-Length`, and streams downloads while enforcing the size limit, cancelling oversized downloads instead of buffering them
+- TIFF downloads now reuse the same size-limited fetch helper instead of a separate inline implementation
+- Fixed duplicated pan updates in `PanViewer` when pointer and mouse events both fire for the same drag
+- Unified zoom stepping through `stepZoom`/`clampZoom` (clamped to 0.5–5 and rounded to two decimals) for wheel, keyboard and button zoom, so repeated zoom-ins land on consistent values
+- Memoized the error boundary reset key in `ReactViewerDoc` so it only changes when the active document changes
+- Fixed a stale document file name in `useViewerCore` by reading it from the current document
+- Tracked blob URL cleanup for opened and print windows and revoke the URLs on unmount
+- Added `role="region"` and an accessible label to the viewer root
+
+### Changed
+
+- Streamlined the CI, Pages and release workflows, added a React compatibility job, and enabled npm provenance for publishes
+- Updated dependencies (lockfile refresh)
+
+### Security
+
+- Unsafe document URIs are now rejected before any request is issued, for TIFF downloads as well as PDFs
+
 ## [0.6.1] - 2026-11-06
 
 ### Added
@@ -151,7 +173,8 @@ First release of the `react-viewer-doc` package name.
 - Headless API: `useViewerCore` + `ViewerCanvas`
 - Custom toolbar via `extraToolbar` and `renderToolbar`
 
-[Unreleased]: https://github.com/nandorip/react-viewer-doc/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/nandorip/react-viewer-doc/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/nandorip/react-viewer-doc/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/nandorip/react-viewer-doc/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/nandorip/react-viewer-doc/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/nandorip/react-viewer-doc/compare/v0.4.3...v0.5.0
