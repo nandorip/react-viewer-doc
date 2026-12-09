@@ -44,6 +44,7 @@
     "react-component",
     "document-viewer",
     "pdf-viewer",
+    "image-viewer",
     "react-pdf",
     "file-viewer",
     "viewer",
